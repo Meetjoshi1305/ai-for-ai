@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI for AI — AI-Powered Tool Discovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --a1:#ff6ec7; --a2:#7c6fff; --a3:#00e5ff; --a4:#aaff00; --a5:#ff9f43;
+  --bg:#050508; --bg2:#0d0d18; --bg3:#11111e; --bg4:#161624;
+  --card:#0d0d18; --card2:#13131f;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.12);
+  --text:#f0f0ff; --text2:#b0b0cc; --muted:#606080;
+  --shadow:0 8px 32px rgba(0,0,0,0.5);
+  --radius:14px; --radius-lg:20px;
+}
+[data-theme="light"] {
+  --bg:#f0f0f8; --bg2:#ffffff; --bg3:#e8e8f4; --bg4:#dcdcee;
+  --card:#ffffff; --card2:#f5f5fc;
+  --border:rgba(0,0,0,0.08); --border2:rgba(0,0,0,0.14);
+  --text:#0a0a1a; --text2:#404060; --muted:#888899;
+  --shadow:0 4px 20px rgba(0,0,0,0.1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+a{text-decoration:none;color:inherit}
+button{font-family:'Inter',sans-serif;cursor:pointer}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+#bubbleCanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:.7}
+[data-theme="light"] #bubbleCanvas{opacity:.25}
+.page{position:relative;z-index:1}
+
+/* NAVBAR */
+.navbar{position:sticky;top:0;z-index:100;background:rgba(5,5,8,.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 1.5rem;display:flex;align-items:center;gap:1rem;height:58px}
+[data-theme="light"] .navbar{background:rgba(240,240,248,.9)}
+.nav-brand{display:flex;align-items:center;gap:10px;flex-shrink:0;cursor:pointer}
+.nav-logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 20px rgba(255,110,199,.4)}
+.nav-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-badge{background:linear-gradient(90deg,rgba(255,110,199,.12),rgba(124,111,255,.12));border:1px solid rgba(255,110,199,.25);border-radius:999px;padding:3px 11px;font-size:11px;color:var(--a1);font-weight:600;margin-left:4px}
+.nav-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.nav-btn{background:var(--bg3);border:1px solid var(--border);border-radius:9px;color:var(--text2);padding:6px 13px;font-size:12px;font-weight:500;transition:all .15s;display:flex;align-items:center;gap:5px}
+.nav-btn:hover{border-color:rgba(255,110,199,.35);color:var(--text);background:var(--bg4)}
+.theme-btn{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px}
+
+/* HERO */
+.home-hero{text-align:center;padding:4.5rem 1rem 2rem}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(255,110,199,.08);border:1px solid rgba(255,110,199,.2);border-radius:999px;padding:6px 18px;font-size:12px;color:var(--a1);font-weight:600;margin-bottom:1.5rem;letter-spacing:.03em}
+.hero-badge .dot{width:7px;height:7px;background:var(--a1);border-radius:50%;box-shadow:0 0 8px var(--a1);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.8)}}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(26px,5vw,54px);font-weight:800;line-height:1.1;margin-bottom:1rem;letter-spacing:-1.5px}
+.hero-title .g1{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-title .g2{background:linear-gradient(90deg,var(--a3),var(--a4));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:16px;color:var(--text2);max-width:520px;margin:0 auto 2.5rem;line-height:1.7}
+.ai-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-bottom:2rem}
+.ai-label span{color:var(--a1);font-weight:600}
+
+/* STATS */
+.stats-bar{display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap;padding:.5rem 1rem;margin-bottom:2rem}
+.stat-item{text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--a1),var(--a3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.stat-label{font-size:11px;color:var(--muted);margin-top:1px;letter-spacing:.05em;text-transform:uppercase}
+.stat-sep{width:1px;height:32px;background:var(--border)}
+
+/* PROMPT BOX */
+.prompt-section{max-width:720px;margin:0 auto;padding:0 1rem 1.5rem}
+.section-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.prompt-box{background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.1rem 1.35rem;gap:10px;display:flex;flex-direction:column;backdrop-filter:blur(12px);transition:all .25s}
+.prompt-box:focus-within{border-color:rgba(255,110,199,.4);box-shadow:0 0 0 3px rgba(255,110,199,.07),0 0 40px rgba(255,110,199,.08)}
+.prompt-box textarea{background:transparent;border:none;outline:none;color:var(--text);font-size:14px;font-family:'Inter',sans-serif;resize:none;line-height:1.7;min-height:80px}
+.prompt-box textarea::placeholder{color:var(--muted)}
+.prompt-actions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.char-hint{font-size:11px;color:var(--muted)}
+.find-btn{background:linear-gradient(135deg,var(--a1),var(--a2));border:none;border-radius:11px;color:#fff;font-size:14px;font-weight:700;font-family:'Syne',sans-serif;padding:10px 28px;cursor:pointer;transition:all .2s;letter-spacing:.03em;box-shadow:0 4px 24px rgba(255,110,199,.35)}
+.find-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 32px rgba(255,110,199,.5)}
+.find-btn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* EXAMPLE PROMPTS */
+.prompts-section{max-width:900px;margin:0 auto 2.5rem;padding:0 1rem}
+.prompts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.prompt-chip{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;cursor:pointer;transition:all .15s;font-size:12px;color:var(--text2);line-height:1.4;display:flex;align-items:flex-start;gap:7px}
+.prompt-chip:hover{border-color:rgba(0,229,255,.3);color:var(--text);transform:translateY(-1px);background:rgba(0,229,255,.04)}
+.prompt-chip .pi{font-size:16px;flex-shrink:0;margin-top:1px}
+
+/* DOMAIN PICKER */
+.domain-section{max-width:900px;margin:0 auto;padding:0 1rem 3rem}
+.domain-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.domain-label-text{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.domain-header .clear-btn{font-size:11px;color:var(--a3);background:none;border:none;cursor:pointer}
+.domains-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;margin-bottom:.75rem}
+.domain-card{background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;padding:9px 11px;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:8px;backdrop-filter:blur(6px)}
+.domain-card:hover{border-color:rgba(255,110,199,.3);background:rgba(255,110,199,.05);transform:translateY(-1px)}
+.domain-card.selected{background:rgba(255,110,199,.1);border-color:var(--a1);box-shadow:0 0 14px rgba(255,110,199,.15)}
+.domain-card .di{font-size:14px}
+.domain-card .dl{font-size:11px;color:var(--text2);font-weight:500;line-height:1.3}
+.domain-card.selected .dl{color:var(--a1)}
+.select-note{font-size:11px;color:var(--muted);text-align:center}
+
+/* RESULTS PAGE */
+#resultsPage{display:none}
+.results-header{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--bg2)}
+.results-query{font-family:'Syne',sans-serif;font-size:18px;font-weight:800}
+.results-query em{font-style:normal;color:#10a37f}
+.results-main{max-width:1100px;margin:0 auto;padding:1.5rem}
+.results-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:.5rem}
+.results-count{font-size:13px;color:var(--text2)}
+.results-count strong{color:var(--text);font-family:'Syne',sans-serif}
+
+/* AI ANSWER CARD */
+.ai-answer{background:rgba(16,163,127,.06);border:1px solid rgba(16,163,127,.2);border-radius:var(--radius);padding:1.25rem 1.5rem;margin-bottom:1.5rem;position:relative}
+.ai-answer-header{display:flex;align-items:center;gap:10px;margin-bottom:.75rem}
+.ai-answer-icon{width:28px;height:28px;border-radius:8px;background:#10a37f;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.ai-answer-title{font-size:13px;font-weight:600;color:#10a37f}
+.ai-answer-body{font-size:13.5px;color:var(--text2);line-height:1.75}
+.ai-answer-body strong{color:var(--text);font-weight:600}
+.ai-thinking{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.thinking-dots span{display:inline-block;width:5px;height:5px;background:#10a37f;border-radius:50%;margin:0 2px;animation:bounce .9s infinite}
+.thinking-dots span:nth-child(2){animation-delay:.15s}
+.thinking-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+
+/* TOOL CARDS */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tool-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.tool-card:hover{border-color:rgba(16,163,127,.3);transform:translateY(-2px);box-shadow:0 10px 32px rgba(16,163,127,.08)}
+.tool-card.top-pick{border-color:rgba(16,163,127,.35)}
+.tool-card.top-pick::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#10a37f,#00e5ff)}
+.tc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.tc-logo{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;border:1px solid var(--border2);background:var(--bg3);flex-shrink:0}
+.tc-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.badge{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600}
+.b-free{background:rgba(16,163,127,.1);color:#10a37f;border:1px solid rgba(16,163,127,.2)}
+.b-paid{background:rgba(255,159,67,.1);color:#ff9f43;border:1px solid rgba(255,159,67,.2)}
+.b-freemium{background:rgba(0,229,255,.1);color:#00e5ff;border:1px solid rgba(0,229,255,.2)}
+.badge-pick{background:rgba(16,163,127,.15);color:#10a37f;border:1px solid rgba(16,163,127,.3);font-size:9px}
+.tc-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px}
+.tc-cat{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.tc-desc{font-size:12px;color:var(--text2);line-height:1.58;margin-bottom:9px}
+.tc-reason{font-size:11.5px;color:#10a37f;line-height:1.5;margin-bottom:8px;padding:6px 9px;background:rgba(16,163,127,.06);border-radius:7px;border-left:2px solid #10a37f}
+.tc-rating{display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.tc-stars{color:#10a37f;font-size:11px}
+.tc-rnum{font-size:11px;color:var(--text2)}
+.tc-score{font-size:10px;color:#10a37f;background:rgba(16,163,127,.08);border:1px solid rgba(16,163,127,.15);border-radius:6px;padding:1px 6px;margin-left:auto;font-weight:600}
+.tc-bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border);padding-top:9px;gap:6px}
+.visit-btn{font-size:12px;color:#10a37f;font-weight:600;background:none;border:none;padding:0;transition:color .15s}
+.visit-btn:hover{color:#0d8a6d}
+.icon-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s}
+.icon-btn:hover{border-color:rgba(16,163,127,.35);color:#10a37f}
+.icon-btn.saved{color:#10a37f;border-color:rgba(16,163,127,.4);background:rgba(16,163,127,.1)}
+
+/* DETAIL PAGE */
+#toolDetailPage{display:none}
+.detail-page{max-width:860px;margin:0 auto;padding:2rem 1.5rem}
+.detail-back{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);cursor:pointer;margin-bottom:1.5rem;background:none;border:none;transition:color .15s}
+.detail-back:hover{color:var(--text)}
+.detail-header{display:flex;align-items:flex-start;gap:1.5rem;margin-bottom:2rem;flex-wrap:wrap}
+.detail-logo{width:80px;height:80px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:40px;border:1px solid var(--border2);background:var(--bg3);flex-shrink:0}
+.detail-info{flex:1;min-width:180px}
+.detail-name{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin-bottom:4px}
+.detail-cat{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px}
+.detail-desc{font-size:14px;color:var(--text2);line-height:1.75;margin-bottom:1rem}
+.detail-actions{display:flex;gap:8px;flex-wrap:wrap}
+.detail-score-box{background:linear-gradient(135deg,rgba(170,255,0,.1),rgba(0,229,255,.1));border:1px solid rgba(170,255,0,.2);border-radius:14px;padding:1rem 1.25rem;text-align:center;flex-shrink:0;min-width:100px}
+.detail-score-num{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:var(--a4);display:block}
+.detail-score-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.btn-primary{background:linear-gradient(135deg,var(--a1),var(--a2));border:none;border-radius:10px;color:#fff;font-size:13px;font-weight:600;padding:9px 20px;transition:all .2s;font-family:'Syne',sans-serif}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,110,199,.4)}
+.btn-secondary{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;color:var(--text2);font-size:13px;padding:9px 16px;transition:all .15s}
+.btn-secondary:hover{border-color:rgba(0,229,255,.3);color:var(--text)}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:1.25rem 0}
+.feature-item{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text2)}
+.feature-dot{width:6px;height:6px;background:var(--a1);border-radius:50%;flex-shrink:0;box-shadow:0 0 6px var(--a1)}
+.pricing-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:1.25rem 0}
+.pricing-card{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.pricing-card.highlight{border-color:rgba(255,110,199,.3);background:rgba(255,110,199,.05)}
+.pc-name{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.pc-price{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);margin-bottom:4px}
+.pc-feats{font-size:12px;color:var(--text2);line-height:1.8}
+.section-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin:1.5rem 0 .75rem;border-bottom:1px solid var(--border);padding-bottom:.5rem}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;padding:1rem;backdrop-filter:blur(8px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:22px;padding:1.75rem;max-width:480px;width:100%;position:relative;max-height:90vh;overflow-y:auto;box-shadow:0 0 80px rgba(255,110,199,.12)}
+.modal-x{position:absolute;top:14px;right:16px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:15px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s}
+.modal-x:hover{color:var(--text);border-color:rgba(255,110,199,.35)}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:10px 20px;font-size:13px;color:var(--text);z-index:500;transition:transform .3s;box-shadow:var(--shadow);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* NO RES */
+.no-res{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.no-res-icon{font-size:44px;margin-bottom:12px;opacity:.3}
+
+/* BOOKMARK PANEL */
+.bookmark-panel{position:fixed;top:58px;right:0;width:290px;height:calc(100vh - 58px);background:var(--card);border-left:1px solid var(--border);z-index:90;transform:translateX(100%);transition:transform .3s;overflow-y:auto;padding:1.25rem}
+.bookmark-panel.open{transform:translateX(0)}
+.bp-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between}
+.bp-close{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer}
+.bp-empty{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:13px}
+.bp-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.bp-logo{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;background:var(--bg3);border:1px solid var(--border);flex-shrink:0}
+.bp-info .bn{font-size:13px;font-weight:600;color:var(--text);cursor:pointer}
+.bp-info .bn:hover{color:var(--a1)}
+.bp-info .bc{font-size:11px;color:var(--muted)}
+.bp-rem{background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;margin-left:auto}
+.bp-rem:hover{color:var(--a1)}
+
+/* TYPING ANIMATION */
+.typing-cursor{display:inline-block;width:2px;height:1em;background:var(--a1);margin-left:2px;animation:blink .7s infinite;vertical-align:text-bottom}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+@media(max-width:600px){
+  .stat-sep{display:none}
+  .stats-bar{gap:.75rem}
+  .hero-title{font-size:28px}
+}
+</style>
+</head>
+<body>
+<canvas id="bubbleCanvas"></canvas>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-brand" onclick="goHome()">
+    <div class="nav-logo">✦</div>
+    <div class="nav-title">AI for AI</div>
+    <div class="nav-badge">GPT-4 Powered</div>
+  </div>
+  <div class="nav-actions">
+    <button class="nav-btn" onclick="toggleBookmarks()">🔖 <span id="bookmarkCount">0</span></button>
+    <button class="nav-btn theme-btn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page" id="homePage">
+  <div class="home-hero">
+    <div class="hero-badge"><span class="dot"></span> AI-Powered Recommendations</div>
+    <h1 class="hero-title">
+      Find the <span class="g1">perfect AI tool</span><br>
+      for <span class="g2">every task you imagine</span>
+    </h1>
+    <p class="hero-sub">Describe what you want in plain English. Our AI reads your intent and recommends the best tools — with explanations tailored to your exact use case.</p>
+
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num">120+</div><div class="stat-label">AI Tools</div></div>
+    <div class="stat-sep"></div>
+    <div class="stat-item"><div class="stat-num">50</div><div class="stat-label">Domains</div></div>
+    <div class="stat-sep"></div>
+    <div class="stat-item"><div class="stat-num">AI</div><div class="stat-label">Powered Search</div></div>
+    <div class="stat-sep"></div>
+    <div class="stat-item"><div class="stat-num">4.8★</div><div class="stat-label">Avg Rating</div></div>
+  </div>
+
+  <!-- PROMPT INPUT -->
+  <div class="prompt-section">
+    <div class="section-label">💬 Describe Your Task (AI will find the best tools)</div>
+    <div class="prompt-box">
+      <textarea id="promptInput" placeholder="e.g. I want to generate cinematic product videos from photos, then add a voiceover in my own voice…
+
+Or: I need to build a mobile app for a startup with no coding experience
+
+Or: Help me create viral social media content for my brand" maxlength="600"></textarea>
+      <div class="prompt-actions">
+        <span class="char-hint" id="charCount">0 / 600</span>
+        <button class="find-btn" id="findBtn" onclick="goFind()" disabled>Ask AI →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAMPLE PROMPTS -->
+  <div class="prompts-section">
+    <div class="section-label">⚡ Try These Prompts</div>
+    <div class="prompts-grid" id="examplePrompts"></div>
+  </div>
+
+  <!-- DOMAIN PICKER -->
+  <div class="domain-section">
+    <div class="section-label">🗂 Or Browse by Domain</div>
+    <div class="domain-header">
+      <div class="domain-label-text">Click to filter</div>
+      <button class="clear-btn" onclick="clearDomains()">Clear all</button>
+    </div>
+    <div class="domains-grid" id="domainsGrid"></div>
+    <div class="select-note" id="selectNote">Select a domain above to browse tools, or type a prompt for AI-powered recommendations</div>
+  </div>
+</div>
+
+<!-- RESULTS PAGE -->
+<div class="page" id="resultsPage">
+  <div class="results-header">
+    <button class="detail-back" onclick="goHome()">← Back</button>
+    <div class="results-query" id="resultsQuery"></div>
+  </div>
+  <div class="results-main">
+    <div id="aiAnswerBox"></div>
+    <div class="results-meta">
+      <div class="results-count" id="resultsCount"></div>
+    </div>
+    <div class="tools-grid" id="toolsGrid"></div>
+    <div class="no-res" id="noRes" style="display:none">
+      <div class="no-res-icon">◌</div>
+      <div style="font-size:15px;margin-bottom:6px;color:var(--text2)">No tools found</div>
+      <div style="font-size:13px">Try different keywords or clear the domain filter</div>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL PAGE -->
+<div class="page" id="toolDetailPage">
+  <div class="detail-page" id="detailContent"></div>
+</div>
+
+<!-- BOOKMARK PANEL -->
+<div class="bookmark-panel" id="bookmarkPanel">
+  <div class="bp-title">🔖 Saved Tools <button class="bp-close" onclick="toggleBookmarks()">✕</button></div>
+  <div id="bookmarkList"></div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const domains = [
+  {id:'writing',label:'Writing & Content',icon:'✎'},
+  {id:'image-gen',label:'Image Generation',icon:'🖼'},
+  {id:'image-edit',label:'Image Editing',icon:'✏️'},
+  {id:'video-gen',label:'Video Generation',icon:'🎬'},
+  {id:'video-edit',label:'Video Editing',icon:'🎞'},
+  {id:'audio-gen',label:'Audio Generation',icon:'🔊'},
+  {id:'music-gen',label:'Music Generation',icon:'🎵'},
+  {id:'tts',label:'Text to Speech',icon:'🗣'},
+  {id:'stt',label:'Speech to Text',icon:'🎙'},
+  {id:'voice-clone',label:'Voice Cloning',icon:'🔁'},
+  {id:'chatbot',label:'Chatbots & AI Assistants',icon:'💬'},
+  {id:'code-gen',label:'Code Generation',icon:'{}'},
+  {id:'code-debug',label:'Code Debugging',icon:'🐛'},
+  {id:'web-dev',label:'Web Development',icon:'🌐'},
+  {id:'mobile-dev',label:'Mobile App Dev',icon:'📱'},
+  {id:'game-dev',label:'Game Development',icon:'🎮'},
+  {id:'3d-model',label:'3D Model Generation',icon:'⬡'},
+  {id:'2d-art',label:'2D Art & Assets',icon:'🎨'},
+  {id:'animation',label:'Animation Creation',icon:'🎭'},
+  {id:'ui-ux',label:'UI/UX Design',icon:'◉'},
+  {id:'logo',label:'Logo & Branding',icon:'◈'},
+  {id:'presentation',label:'Presentation Creation',icon:'📊'},
+  {id:'data-analysis',label:'Data Analysis',icon:'≋'},
+  {id:'data-viz',label:'Data Visualization',icon:'📈'},
+  {id:'marketing',label:'Marketing & SEO',icon:'📣'},
+  {id:'social',label:'Social Media Content',icon:'📲'},
+  {id:'education',label:'Education & Learning',icon:'📚'},
+  {id:'research',label:'Research & Summarization',icon:'🔬'},
+  {id:'automation',label:'Automation & Workflows',icon:'⚙️'},
+  {id:'security',label:'Cybersecurity & AI Detection',icon:'🛡'},
+  {id:'translation',label:'Translation & Localization',icon:'🌍'},
+  {id:'healthcare',label:'Healthcare & Medical AI',icon:'🏥'},
+  {id:'finance',label:'Finance & Fintech AI',icon:'💹'},
+  {id:'legal',label:'Legal & Compliance AI',icon:'⚖️'},
+  {id:'hr',label:'HR & Recruitment AI',icon:'👥'},
+  {id:'ecommerce',label:'E-Commerce & Retail AI',icon:'🛒'},
+  {id:'customer-support',label:'Customer Support AI',icon:'🎧'},
+  {id:'productivity',label:'Productivity & Notes',icon:'📝'},
+  {id:'email',label:'Email & Communication',icon:'📧'},
+  {id:'design-tools',label:'General Design Tools',icon:'🖌'},
+  {id:'photo-enhance',label:'Photo Enhancement',icon:'🌟'},
+  {id:'avatar',label:'AI Avatars & Personas',icon:'🧑‍💻'},
+  {id:'document-ai',label:'Document Processing AI',icon:'📄'},
+  {id:'agent',label:'AI Agents & Copilots',icon:'🤖'},
+  {id:'cooking',label:'Cooking & Recipe AI',icon:'🍳'},
+  {id:'travel',label:'Travel & Planning AI',icon:'✈️'},
+  {id:'real-estate',label:'Real Estate AI',icon:'🏠'},
+  {id:'news',label:'News & Media AI',icon:'📰'},
+];
+
+const tools = [
+  {name:'Claude',cat:'writing',pricing:'freemium',logo:'✦',desc:'Long-form writing, reasoning, summarization with 100K+ context window.',featured:true,editors:true,trending:true,rating:4.9,reviews:28400,score:98,recent:false,features:['100K context','Code & analysis','Safety-focused'],link:'https://claude.ai',pricing_plans:[{name:'Free',price:'$0',feats:'Limited msgs/day'},{name:'Pro',price:'$20/mo',feats:'Priority, 5x limits'}]},
+  {name:'ChatGPT',cat:'writing',pricing:'freemium',logo:'⬤',desc:'The world\'s most popular AI writing assistant with web browsing.',featured:false,editors:false,trending:true,rating:4.7,reviews:124000,score:94,recent:false,features:['GPT-4o','Web browsing','Memory'],link:'https://chat.openai.com',pricing_plans:[{name:'Free',price:'$0',feats:'GPT-3.5'},{name:'Plus',price:'$20/mo',feats:'GPT-4o'}]},
+  {name:'Jasper AI',cat:'writing',pricing:'paid',logo:'J',desc:'Marketing copy, blogs, and brand voice generation at scale.',featured:false,editors:false,trending:false,rating:4.5,reviews:32000,score:86,recent:false,features:['Brand voice','SEO mode','Team workflows'],link:'https://jasper.ai',pricing_plans:[{name:'Creator',price:'$49/mo',feats:'Unlimited words'}]},
+  {name:'Grammarly',cat:'writing',pricing:'freemium',logo:'G',desc:'Real-time grammar, tone, and rewrite suggestions everywhere.',featured:false,editors:true,trending:false,rating:4.6,reviews:220000,score:90,recent:false,features:['Tone detection','Plagiarism check','Browser ext.'],link:'https://grammarly.com',pricing_plans:[{name:'Free',price:'$0',feats:'Basic checks'},{name:'Premium',price:'$12/mo',feats:'Full suite'}]},
+  {name:'Notion AI',cat:'writing',pricing:'freemium',logo:'N',desc:'AI writing, summaries and Q&A built directly into your Notion workspace.',featured:false,editors:false,trending:true,rating:4.5,reviews:56000,score:88,recent:true,features:['In-page AI','Summarize','Auto-fill DB'],link:'https://notion.so',pricing_plans:[{name:'Free',price:'$0',feats:'Limited'},{name:'Plus AI',price:'$16/mo',feats:'Unlimited AI'}]},
+  {name:'Midjourney',cat:'image-gen',pricing:'paid',logo:'◈',desc:'Industry-leading AI art with stunning photorealistic and artistic results.',featured:true,editors:true,trending:true,rating:4.9,reviews:480000,score:99,recent:false,features:['Photorealistic','Style reference','V6 model'],link:'https://midjourney.com',pricing_plans:[{name:'Basic',price:'$10/mo',feats:'~200 imgs/mo'},{name:'Standard',price:'$30/mo',feats:'Unlimited relaxed'}]},
+  {name:'DALL·E 3',cat:'image-gen',pricing:'freemium',logo:'◎',desc:'OpenAI image generator with precise natural language prompt adherence.',featured:false,editors:false,trending:false,rating:4.6,reviews:180000,score:89,recent:false,features:['Natural prompts','Inpainting','Inside ChatGPT'],link:'https://openai.com/dall-e-3',pricing_plans:[{name:'Via ChatGPT',price:'$0–20/mo',feats:'Included in ChatGPT'}]},
+  {name:'Adobe Firefly',cat:'image-gen',pricing:'freemium',logo:'✺',desc:'Commercial-safe AI image generation built into Creative Cloud.',featured:false,editors:true,trending:false,rating:4.5,reviews:120000,score:87,recent:false,features:['Commercial license','Style match','Adobe CC'],link:'https://firefly.adobe.com',pricing_plans:[{name:'Free',price:'$0',feats:'25 credits/mo'},{name:'Premium',price:'$4.99/mo',feats:'100 credits/mo'}]},
+  {name:'Ideogram 2.0',cat:'image-gen',pricing:'freemium',logo:'I',desc:'Best-in-class text rendering inside AI-generated images.',featured:false,editors:false,trending:true,rating:4.7,reviews:82000,score:91,recent:true,features:['Text in images','Poster design','High accuracy'],link:'https://ideogram.ai',pricing_plans:[{name:'Free',price:'$0',feats:'10 imgs/day'},{name:'Basic',price:'$8/mo',feats:'400 imgs/mo'}]},
+  {name:'Adobe Photoshop AI',cat:'image-edit',pricing:'paid',logo:'Ps',desc:'Generative Fill, Remove, and Expand powered by Firefly.',featured:true,editors:true,trending:false,rating:4.8,reviews:350000,score:97,recent:false,features:['Generative Fill','BG remove','Neural filters'],link:'https://adobe.com/photoshop',pricing_plans:[{name:'Photography',price:'$19.99/mo',feats:'PS + Lightroom'}]},
+  {name:'Clipdrop',cat:'image-edit',pricing:'freemium',logo:'✂',desc:'Remove backgrounds, relight, upscale and clean up images instantly.',featured:false,editors:false,trending:false,rating:4.4,reviews:92000,score:83,recent:false,features:['BG removal','Relight','Upscale'],link:'https://clipdrop.co',pricing_plans:[{name:'Free',price:'$0',feats:'Limited'},{name:'Pro',price:'$9/mo',feats:'Unlimited'}]},
+  {name:'Runway Gen-3',cat:'video-gen',pricing:'freemium',logo:'▶',desc:'Cinematic AI video generation with motion brush and style transfer.',featured:true,editors:true,trending:true,rating:4.8,reviews:140000,score:96,recent:false,features:['Motion control','Cinematic quality','Text to video'],link:'https://runwayml.com',pricing_plans:[{name:'Free',price:'$0',feats:'125 credits'},{name:'Standard',price:'$15/mo',feats:'625 credits'}]},
+  {name:'Sora',cat:'video-gen',pricing:'paid',logo:'○',desc:'OpenAI\'s high-fidelity video model for cinematic text-to-video.',featured:false,editors:false,trending:true,rating:4.7,reviews:68000,score:93,recent:true,features:['Up to 1 min','Cinematic shots','High fidelity'],link:'https://sora.com',pricing_plans:[{name:'Plus',price:'$20/mo',feats:'50 vids/mo (480p)'},{name:'Pro',price:'$200/mo',feats:'Unlimited 1080p'}]},
+  {name:'Descript',cat:'video-edit',pricing:'freemium',logo:'D',desc:'Edit video by editing the transcript — like a document editor.',featured:true,editors:true,trending:false,rating:4.7,reviews:120000,score:93,recent:false,features:['Transcript editing','Overdub voice','Screen record'],link:'https://descript.com',pricing_plans:[{name:'Free',price:'$0',feats:'1hr transcription'},{name:'Creator',price:'$24/mo',feats:'Unlimited'}]},
+  {name:'Opus Clip',cat:'video-edit',pricing:'freemium',logo:'◷',desc:'Auto-clip long videos into viral short-form content.',featured:false,editors:true,trending:true,rating:4.6,reviews:88000,score:90,recent:false,features:['Auto highlight','Captions','9:16 reframe'],link:'https://opus.pro',pricing_plans:[{name:'Free',price:'$0',feats:'60 min/mo'},{name:'Pro',price:'$15/mo',feats:'Unlimited'}]},
+  {name:'ElevenLabs',cat:'audio-gen',pricing:'freemium',logo:'11',desc:'Ultra-realistic voice synthesis with emotion control, 29 languages.',featured:true,editors:true,trending:true,rating:4.9,reviews:220000,score:98,recent:false,features:['29 languages','Voice cloning','API access'],link:'https://elevenlabs.io',pricing_plans:[{name:'Free',price:'$0',feats:'10K chars/mo'},{name:'Starter',price:'$5/mo',feats:'30K chars'}]},
+  {name:'Suno',cat:'music-gen',pricing:'freemium',logo:'♫',desc:'Generate full songs with vocals, instruments and lyrics from text.',featured:true,editors:true,trending:true,rating:4.8,reviews:180000,score:96,recent:false,features:['Full songs','Custom lyrics','Genre control'],link:'https://suno.ai',pricing_plans:[{name:'Free',price:'$0',feats:'50 credits/day'},{name:'Pro',price:'$8/mo',feats:'2500 credits/mo'}]},
+  {name:'ElevenLabs TTS',cat:'tts',pricing:'freemium',logo:'🗣',desc:'Most natural-sounding TTS with emotion and multilingual support.',featured:true,editors:true,trending:true,rating:4.9,reviews:220000,score:98,recent:false,features:['Emotion control','29 languages','Low latency'],link:'https://elevenlabs.io',pricing_plans:[{name:'Free',price:'$0',feats:'10K chars/mo'}]},
+  {name:'Whisper',cat:'stt',pricing:'free',logo:'W',desc:'OpenAI open-source STT with 99-language support and high accuracy.',featured:true,editors:true,trending:false,rating:4.8,reviews:280000,score:95,recent:false,features:['99 languages','Local or API','Timestamps'],link:'https://openai.com/research/whisper',pricing_plans:[{name:'Open Source',price:'Free',feats:'Run anywhere'}]},
+  {name:'ElevenLabs Clone',cat:'voice-clone',pricing:'freemium',logo:'🔁',desc:'Clone any voice from a 1-min sample with stunning realism.',featured:true,editors:true,trending:true,rating:4.9,reviews:180000,score:98,recent:false,features:['1-min sample','29 languages','Instant clone'],link:'https://elevenlabs.io',pricing_plans:[{name:'Free',price:'$0',feats:'1 clone'},{name:'Starter',price:'$5/mo',feats:'3 clones'}]},
+  {name:'GitHub Copilot',cat:'code-gen',pricing:'paid',logo:'{}',desc:'AI pair programmer integrated into VS Code and JetBrains IDEs.',featured:true,editors:true,trending:true,rating:4.8,reviews:480000,score:97,recent:false,features:['IDE integration','Multi-language','Chat mode'],link:'https://github.com/features/copilot',pricing_plans:[{name:'Individual',price:'$10/mo',feats:''},{name:'Business',price:'$19/mo',feats:'Per seat'}]},
+  {name:'Cursor',cat:'code-gen',pricing:'freemium',logo:'▸',desc:'AI-first code editor with full codebase context and multi-file edits.',featured:false,editors:true,trending:true,rating:4.8,reviews:180000,score:95,recent:true,features:['Codebase chat','Multi-file edits','Agent mode'],link:'https://cursor.sh',pricing_plans:[{name:'Free',price:'$0',feats:'2k completions/mo'},{name:'Pro',price:'$20/mo',feats:'Unlimited'}]},
+  {name:'v0 by Vercel',cat:'web-dev',pricing:'freemium',logo:'v0',desc:'Generate polished React+Tailwind UI components from text.',featured:true,editors:true,trending:true,rating:4.8,reviews:120000,score:95,recent:true,features:['React+Tailwind','Deploy to Vercel','Iterate with chat'],link:'https://v0.dev',pricing_plans:[{name:'Free',price:'$0',feats:'Limited credits'},{name:'Premium',price:'$20/mo',feats:'Unlimited'}]},
+  {name:'Bolt.new',cat:'web-dev',pricing:'freemium',logo:'⚡',desc:'Full-stack web app generation and deployment from a single prompt.',featured:false,editors:true,trending:true,rating:4.7,reviews:84000,score:91,recent:true,features:['Full stack','Deploy','Node.js'],link:'https://bolt.new',pricing_plans:[{name:'Free',price:'$0',feats:'Limited tokens'},{name:'Pro',price:'$20/mo',feats:'10M tokens'}]},
+  {name:'FlutterFlow AI',cat:'mobile-dev',pricing:'freemium',logo:'FF',desc:'Build Flutter mobile apps visually with AI code assistance.',featured:true,editors:true,trending:false,rating:4.7,reviews:98000,score:91,recent:false,features:['Flutter output','Firebase','AI gen'],link:'https://flutterflow.io',pricing_plans:[{name:'Free',price:'$0',feats:'1 app'},{name:'Standard',price:'$30/mo',feats:'Unlimited'}]},
+  {name:'Figma AI',cat:'ui-ux',pricing:'freemium',logo:'Fg',desc:'AI-powered design suggestions and auto-layout in Figma.',featured:true,editors:true,trending:true,rating:4.9,reviews:620000,score:98,recent:false,features:['Auto-layout','Dev Mode','Prototyping'],link:'https://figma.com',pricing_plans:[{name:'Free',price:'$0',feats:'3 projects'},{name:'Pro',price:'$12/mo',feats:'Unlimited'}]},
+  {name:'Gamma',cat:'presentation',pricing:'freemium',logo:'γ',desc:'Generate beautiful presentations from text prompts instantly.',featured:true,editors:true,trending:true,rating:4.7,reviews:220000,score:94,recent:false,features:['Instant slides','Web-native','AI rewrite'],link:'https://gamma.app',pricing_plans:[{name:'Free',price:'$0',feats:'400 AI credits'},{name:'Plus',price:'$10/mo',feats:'Unlimited'}]},
+  {name:'Julius AI',cat:'data-analysis',pricing:'freemium',logo:'Ju',desc:'Chat with your CSV/Excel data for instant AI insights and charts.',featured:true,editors:true,trending:true,rating:4.7,reviews:88000,score:92,recent:false,features:['CSV & Excel','Chart gen','Python exec'],link:'https://julius.ai',pricing_plans:[{name:'Free',price:'$0',feats:'10 msgs/day'},{name:'Basic',price:'$20/mo',feats:'250 msgs/mo'}]},
+  {name:'Surfer SEO',cat:'marketing',pricing:'paid',logo:'Su',desc:'AI content editor and SEO optimization for writers.',featured:true,editors:true,trending:true,rating:4.7,reviews:220000,score:93,recent:false,features:['Content score','Keyword research','SERP analysis'],link:'https://surferseo.com',pricing_plans:[{name:'Essential',price:'$89/mo',feats:'30 articles/mo'}]},
+  {name:'Buffer AI',cat:'social',pricing:'freemium',logo:'Bu',desc:'AI-assisted social media scheduling, captions and analytics.',featured:true,editors:true,trending:false,rating:4.6,reviews:280000,score:89,recent:false,features:['Auto-schedule','Caption gen','Analytics'],link:'https://buffer.com',pricing_plans:[{name:'Free',price:'$0',feats:'3 channels'},{name:'Essentials',price:'$6/mo',feats:'1 user'}]},
+  {name:'Perplexity AI',cat:'research',pricing:'freemium',logo:'Pe',desc:'AI search engine with real-time citations and follow-ups.',featured:true,editors:true,trending:true,rating:4.8,reviews:320000,score:96,recent:false,features:['Real-time web','Citations','Focus modes'],link:'https://perplexity.ai',pricing_plans:[{name:'Free',price:'$0',feats:'5 Pro/day'},{name:'Pro',price:'$20/mo',feats:'300 Pro/day'}]},
+  {name:'Zapier AI',cat:'automation',pricing:'freemium',logo:'Za',desc:'Connect 5000+ apps with AI-powered no-code automation.',featured:true,editors:true,trending:true,rating:4.7,reviews:480000,score:94,recent:false,features:['5000+ apps','AI Zaps','No-code'],link:'https://zapier.com',pricing_plans:[{name:'Free',price:'$0',feats:'100 tasks/mo'},{name:'Starter',price:'$19.99/mo',feats:'750 tasks/mo'}]},
+  {name:'GPTZero',cat:'security',pricing:'freemium',logo:'Gz',desc:'Detect AI-generated text with sentence-level analysis.',featured:true,editors:true,trending:true,rating:4.6,reviews:220000,score:89,recent:false,features:['Sentence heatmap','API access','Batch upload'],link:'https://gptzero.me',pricing_plans:[{name:'Free',price:'$0',feats:'10K words/mo'},{name:'Essential',price:'$10/mo',feats:'150K words/mo'}]},
+  {name:'DeepL',cat:'translation',pricing:'freemium',logo:'🌍',desc:'Most accurate AI translation for 30+ languages, loved by professionals.',featured:true,editors:true,trending:false,rating:4.8,reviews:420000,score:95,recent:false,features:['30+ languages','Glossary','API'],link:'https://deepl.com',pricing_plans:[{name:'Free',price:'$0',feats:'500K chars/mo'},{name:'Pro',price:'$8.74/mo',feats:'Unlimited'}]},
+  {name:'Notion AI',cat:'productivity',pricing:'freemium',logo:'N',desc:'AI writing, summarization and Q&A built into your workspace.',featured:true,editors:true,trending:true,rating:4.5,reviews:280000,score:88,recent:true,features:['In-page AI','Auto-fill DB','Summarize'],link:'https://notion.so',pricing_plans:[{name:'Free',price:'$0',feats:'20 AI uses'},{name:'AI Add-on',price:'$8/mo',feats:'Unlimited AI'}]},
+  {name:'HeyGen',cat:'avatar',pricing:'freemium',logo:'🧑‍💻',desc:'Create AI avatar videos with your likeness from any text script.',featured:true,editors:true,trending:true,rating:4.7,reviews:220000,score:92,recent:true,features:['Avatar creation','140 languages','API access'],link:'https://heygen.com',pricing_plans:[{name:'Free',price:'$0',feats:'1 min/mo'},{name:'Creator',price:'$29/mo',feats:'15 min/mo'}]},
+  {name:'Harvey AI',cat:'legal',pricing:'paid',logo:'⚖️',desc:'AI legal assistant for contract review, research and drafting.',featured:true,editors:true,trending:true,rating:4.7,reviews:42000,score:91,recent:true,features:['Contract review','Legal research','Drafting'],link:'https://harvey.ai',pricing_plans:[{name:'Enterprise',price:'Custom',feats:'Contact sales'}]},
+  {name:'Canva',cat:'design-tools',pricing:'freemium',logo:'Ca',desc:'World\'s most popular design tool with AI-powered features.',featured:true,editors:true,trending:true,rating:4.7,reviews:1200000,score:94,recent:false,features:['Magic Design','Text to image','100K+ templates'],link:'https://canva.com',pricing_plans:[{name:'Free',price:'$0',feats:'Limited storage'},{name:'Pro',price:'$12.99/mo',feats:'Full suite'}]},
+  {name:'Looka',cat:'logo',pricing:'paid',logo:'Lk',desc:'AI logo maker with full brand kit, social templates, vector files.',featured:true,editors:true,trending:false,rating:4.6,reviews:320000,score:89,recent:false,features:['Logo + brand kit','Social templates','Vector files'],link:'https://looka.com',pricing_plans:[{name:'Basic Logo',price:'$20',feats:'One-time'},{name:'Brand Kit',price:'$96/yr',feats:'Full brand'}]},
+  {name:'AutoGPT',cat:'agent',pricing:'free',logo:'🤖',desc:'Open-source autonomous AI agent for long-horizon tasks.',featured:true,editors:false,trending:true,rating:4.4,reviews:420000,score:82,recent:false,features:['Autonomous','Plugin ecosystem','Open source'],link:'https://autogpt.net',pricing_plans:[{name:'Open Source',price:'Free',feats:'Self-hosted'}]},
+  {name:'Intercom Fin',cat:'customer-support',pricing:'paid',logo:'🎧',desc:'GPT-4 powered customer support bot with 95% resolution rate.',featured:true,editors:true,trending:true,rating:4.7,reviews:180000,score:92,recent:false,features:['GPT-4 powered','95% resolution','Escalation'],link:'https://intercom.com/fin',pricing_plans:[{name:'Fin',price:'$0.99/resolution',feats:'Pay per resolution'}]},
+  {name:'Meshy',cat:'3d-model',pricing:'freemium',logo:'⬡',desc:'Generate fully textured 3D models from text or reference images.',featured:true,editors:true,trending:true,rating:4.7,reviews:88000,score:92,recent:false,features:['Text to 3D','Image to 3D','PBR textures'],link:'https://meshy.ai',pricing_plans:[{name:'Free',price:'$0',feats:'200 credits/mo'},{name:'Pro',price:'$20/mo',feats:'2000 credits/mo'}]},
+  {name:'Leonardo AI',cat:'2d-art',pricing:'freemium',logo:'◇',desc:'Game assets, characters, concept art with style-consistent models.',featured:true,editors:true,trending:false,rating:4.7,reviews:180000,score:92,recent:false,features:['Fine-tuned models','Canvas editor','Batch gen'],link:'https://leonardo.ai',pricing_plans:[{name:'Free',price:'$0',feats:'150 tokens/day'},{name:'Apprentice',price:'$10/mo',feats:'8500 tokens/mo'}]},
+  {name:'Rive',cat:'animation',pricing:'freemium',logo:'Rv',desc:'Interactive motion graphics with state machines for apps and games.',featured:true,editors:true,trending:true,rating:4.8,reviews:120000,score:94,recent:false,features:['State machines','React/Flutter export','Real-time runtime'],link:'https://rive.app',pricing_plans:[{name:'Free',price:'$0',feats:'Public files'},{name:'Indie',price:'$14/mo',feats:'Private + 10GB'}]},
+  {name:'Khanmigo',cat:'education',pricing:'freemium',logo:'Kh',desc:'AI Socratic tutor by Khan Academy that guides step-by-step.',featured:true,editors:true,trending:false,rating:4.7,reviews:180000,score:92,recent:false,features:['Socratic method','K-12 curriculum','Safe for kids'],link:'https://khanacademy.org/ai',pricing_plans:[{name:'Khanmigo',price:'$4/mo',feats:'Full AI tutor'}]},
+  {name:'Nabla Copilot',cat:'healthcare',pricing:'paid',logo:'🏥',desc:'AI clinical documentation assistant for physicians and care teams.',featured:true,editors:true,trending:true,rating:4.8,reviews:64000,score:93,recent:true,features:['Auto clinical notes','HIPAA compliant','EHR integration'],link:'https://nabla.com',pricing_plans:[{name:'Professional',price:'$149/mo',feats:'Per provider'}]},
+  {name:'Superhuman AI',cat:'email',pricing:'paid',logo:'📧',desc:'Fastest email client with AI compose, reply, and triage.',featured:true,editors:true,trending:true,rating:4.8,reviews:140000,score:93,recent:false,features:['AI compose','Instant intro','AI triage'],link:'https://superhuman.com',pricing_plans:[{name:'Professional',price:'$30/mo',feats:'All features'}]},
+  {name:'Layla AI',cat:'travel',pricing:'freemium',logo:'✈️',desc:'AI travel planner that creates full itineraries, flights and hotels.',featured:true,editors:true,trending:true,rating:4.6,reviews:88000,score:87,recent:true,features:['Full itineraries','Flight search','Hotel bookings'],link:'https://layla.ai',pricing_plans:[{name:'Free',price:'$0',feats:'3 trips/mo'},{name:'Pro',price:'$9.99/mo',feats:'Unlimited'}]},
+  {name:'Datawrapper',cat:'data-viz',pricing:'freemium',logo:'Dw',desc:'Publication-ready interactive charts, maps and tables.',featured:true,editors:true,trending:false,rating:4.7,reviews:140000,score:91,recent:false,features:['Embed charts','Maps','No coding'],link:'https://datawrapper.de',pricing_plans:[{name:'Free',price:'$0',feats:'Unlimited charts'},{name:'Custom',price:'$599/mo',feats:'Team + white-label'}]},
+  {name:'n8n',cat:'automation',pricing:'free',logo:'n8',desc:'Open-source self-hosted workflow automation with AI agent nodes.',featured:false,editors:false,trending:true,rating:4.6,reviews:220000,score:89,recent:false,features:['Self-hosted','Open source','AI agents'],link:'https://n8n.io',pricing_plans:[{name:'Community',price:'Free',feats:'Self-hosted'},{name:'Cloud',price:'$20/mo',feats:'Hosted'}]},
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let selectedDomains = new Set();
+let searchQuery = '';
+let currentResults = [];
+let currentPage = 'home';
+let savedTools = new Set(JSON.parse(localStorage.getItem('saved')||'[]'));
+let currentDetailTool = null;
+let aiInsight = '';
+
+// ═══════════════════════════════════════════
+// EXAMPLE PROMPTS
+// ═══════════════════════════════════════════
+const exPrompts = [
+  {icon:'🎬',text:'Generate cinematic product videos from photos'},
+  {icon:'🖼',text:'Create photorealistic product images for Amazon'},
+  {icon:'🎵',text:'Compose a lo-fi study background music track'},
+  {icon:'{}',text:'Debug my Python backend and fix memory leaks'},
+  {icon:'🌐',text:'Build a responsive SaaS landing page fast'},
+  {icon:'🎙',text:'Transcribe my podcast interviews automatically'},
+  {icon:'🔁',text:'Clone my voice for narrating YouTube videos'},
+  {icon:'⬡',text:'Turn my 2D sketch into a 3D game asset'},
+  {icon:'📊',text:'Turn my sales data into interactive dashboards'},
+  {icon:'✎',text:'Write SEO blog posts for my tech startup'},
+  {icon:'🎨',text:'Create consistent character art for my game'},
+  {icon:'📣',text:'Optimize my Google Ads copy for conversions'},
+];
+
+// ═══════════════════════════════════════════
+// BUILD HOME
+// ═══════════════════════════════════════════
+function buildHome() {
+  document.getElementById('examplePrompts').innerHTML = exPrompts.map(p =>
+    `<div class="prompt-chip" onclick="usePrompt('${p.text}')"><span class="pi">${p.icon}</span>${p.text}</div>`
+  ).join('');
+
+  document.getElementById('domainsGrid').innerHTML = domains.map(d =>
+    `<div class="domain-card${selectedDomains.has(d.id)?' selected':''}" id="dc-${d.id}" onclick="toggleDomain('${d.id}')">
+      <span class="di">${d.icon}</span><span class="dl">${d.label}</span>
+    </div>`
+  ).join('');
+
+  updateBookmarkCount();
+}
+
+function usePrompt(text) {
+  document.getElementById('promptInput').value = text;
+  document.getElementById('charCount').textContent = text.length + ' / 600';
+  document.getElementById('findBtn').disabled = false;
+  document.getElementById('promptInput').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function toggleDomain(id) {
+  if (selectedDomains.has(id)) { selectedDomains.delete(id); document.getElementById('dc-'+id).classList.remove('selected'); }
+  else { selectedDomains.add(id); document.getElementById('dc-'+id).classList.add('selected'); }
+  if (selectedDomains.size > 0) { browseByDomain(); }
+  else { document.getElementById('selectNote').textContent = 'Select a domain above to browse tools, or type a prompt for AI-powered recommendations'; }
+}
+
+function clearDomains() {
+  selectedDomains.clear();
+  buildHome();
+  document.getElementById('selectNote').textContent = 'Select a domain above to browse tools, or type a prompt for AI-powered recommendations';
+}
+
+function browseByDomain() {
+  searchQuery = '';
+  aiInsight = '';
+  const filtered = tools.filter(t => selectedDomains.has(t.cat));
+  currentResults = filtered;
+  showPage('results');
+  const labels = [...selectedDomains].map(id => { const d = domains.find(x=>x.id===id); return d ? d.icon+' '+d.label : id; });
+  document.getElementById('resultsQuery').innerHTML = `Browsing: <em>${labels.join(', ')}</em>`;
+  document.getElementById('aiAnswerBox').innerHTML = '';
+  renderTools(filtered);
+}
+
+// ═══════════════════════════════════════════
+// AI-POWERED SEARCH (Anthropic API)
+// ═══════════════════════════════════════════
+async function goFind() {
+  const raw = document.getElementById('promptInput').value.trim();
+  if (raw.length < 3) return;
+  searchQuery = raw;
+  showPage('results');
+  document.getElementById('resultsQuery').innerHTML = `AI Results for <em>"${raw}"</em>`;
+
+  // Show thinking state immediately
+  const answerBox = document.getElementById('aiAnswerBox');
+  answerBox.innerHTML = `
+    <div class="ai-answer" id="aiCard">
+      <div class="ai-answer-header">
+        <div class="ai-answer-icon">✦</div>
+        <div class="ai-answer-title" id="aiTitle">AI is analyzing your request…</div>
+      </div>
+      <div class="ai-thinking" id="thinkingAnim">
+        <div class="thinking-dots"><span></span><span></span><span></span></div>
+        <span>Finding the best tools for you</span>
+      </div>
+      <div class="ai-answer-body" id="streamedText" style="display:none"></div>
+    </div>`;
+  document.getElementById('toolsGrid').innerHTML = '';
+  document.getElementById('resultsCount').innerHTML = '';
+  document.getElementById('noRes').style.display = 'none';
+
+  // Compact tool index — just names + category (keeps prompt small & fast)
+  const toolIndex = tools.map((t, i) => `${i}:${t.name}(${domainLabel(t.cat)})`).join(', ');
+
+  const systemPrompt = `You are an AI tool recommendation engine. Given a user task, pick the 8 best tools from the numbered list and explain why each fits.
+
+Respond with ONLY valid JSON — no markdown, no code fences, no extra text before or after:
+{"insight":"One sentence summarizing the best AI approach for this task.","recommendations":[{"index":0,"reason":"Why this tool fits in one short sentence."},{"index":1,"reason":"Why this tool fits."},{"index":2,"reason":"Why this tool fits."},{"index":3,"reason":"Why this tool fits."},{"index":4,"reason":"Why this tool fits."},{"index":5,"reason":"Why this tool fits."},{"index":6,"reason":"Why this tool fits."},{"index":7,"reason":"Why this tool fits."}]}
+
+Rules:
+- Use the numeric index from the tool list, not the name
+- Return exactly 8 items in recommendations array
+- Keep each reason under 12 words
+- insight must be one sentence only`;
+
+  const userMsg = `Task: "${raw}"\n\nAvailable tools:\n${toolIndex}`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'anthropic-version': '2023-06-01',
+        'anthropic-beta': 'interleaved-thinking-2025-05-14'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 1200,
+        stream: true,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `HTTP ${response.status}`);
+    }
+
+    // Stream response
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let fullText = '';
+    let firstChunk = true;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = decoder.decode(value).split('\n');
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6);
+        if (data === '[DONE]') continue;
+        try {
+          const evt = JSON.parse(data);
+          if (evt.type === 'content_block_delta' && evt.delta?.text) {
+            if (firstChunk) {
+              document.getElementById('thinkingAnim').style.display = 'none';
+              document.getElementById('streamedText').style.display = 'block';
+              document.getElementById('aiTitle').textContent = 'AI Recommendation';
+              firstChunk = false;
+            }
+            fullText += evt.delta.text;
+          }
+        } catch(e) {}
+      }
+    }
+
+    // Robustly extract JSON — handles any stray text or code fences
+    let parsed;
+    try {
+      // Strip markdown fences if present
+      let clean = fullText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+      // Find the outermost { ... }
+      const start = clean.indexOf('{');
+      const end = clean.lastIndexOf('}');
+      if (start === -1 || end === -1) throw new Error('No JSON object found');
+      clean = clean.slice(start, end + 1);
+      parsed = JSON.parse(clean);
+    } catch(e) {
+      throw new Error('Could not parse AI response. Raw: ' + fullText.slice(0, 200));
+    }
+
+    const insight = parsed.insight || '';
+    const recs = parsed.recommendations || [];
+
+    // Match by numeric index (much more reliable than name matching)
+    const matched = recs.map(r => {
+      const idx = parseInt(r.index);
+      const tool = tools[idx];
+      return tool ? { tool, reason: r.reason } : null;
+    }).filter(Boolean);
+
+    // Fallback if AI returned too few valid matches
+    if (matched.length < 3) {
+      tools.filter(t => t.featured).forEach(t => {
+        if (matched.length >= 8) return;
+        if (!matched.find(m => m.tool === t)) matched.push({ tool: t, reason: 'Top-rated tool in this category.' });
+      });
+    }
+
+    // Show insight
+    document.getElementById('streamedText').style.display = 'block';
+    document.getElementById('streamedText').innerHTML = insight;
+
+    currentResults = matched.map(m => m.tool);
+    renderToolsWithReasons(matched);
+    document.getElementById('resultsCount').innerHTML = `<strong>${matched.length} tools</strong> recommended by AI`;
+
+  } catch(err) {
+    // Show the actual error so it's debuggable
+    document.getElementById('aiAnswerBox').innerHTML = `
+      <div class="ai-answer" style="border-color:rgba(255,159,67,.3);background:rgba(255,159,67,.06)">
+        <div class="ai-answer-header">
+          <div class="ai-answer-icon" style="background:linear-gradient(135deg,#ff9f43,#ff6ec7)">⚠</div>
+          <div class="ai-answer-title" style="color:#ff9f43">AI search unavailable — showing keyword results</div>
+        </div>
+        <div class="ai-answer-body" style="font-size:12px;color:var(--muted)">${err.message}</div>
+      </div>`;
+    const fallback = localSearch(raw);
+    currentResults = fallback;
+    renderTools(fallback);
+    document.getElementById('resultsCount').innerHTML = `<strong>${fallback.length} tools</strong> found`;
+  }
+}
+
+function localSearch(q) {
+  const low = q.toLowerCase();
+  return tools.filter(t =>
+    t.name.toLowerCase().includes(low) ||
+    t.desc.toLowerCase().includes(low) ||
+    domainLabel(t.cat).toLowerCase().includes(low)
+  ).slice(0, 12);
+}
+
+// ═══════════════════════════════════════════
+// RENDER TOOLS
+// ═══════════════════════════════════════════
+function renderToolsWithReasons(matched) {
+  if (!matched.length) { document.getElementById('noRes').style.display='block'; document.getElementById('toolsGrid').innerHTML=''; return; }
+  document.getElementById('noRes').style.display = 'none';
+  document.getElementById('toolsGrid').innerHTML = matched.map(({tool: t, reason}, i) =>
+    toolCardHTML(t, i===0, reason)
+  ).join('');
+}
+
+function renderTools(list) {
+  if (!list.length) { document.getElementById('noRes').style.display='block'; document.getElementById('toolsGrid').innerHTML=''; return; }
+  document.getElementById('noRes').style.display = 'none';
+  document.getElementById('resultsCount').innerHTML = `<strong>${list.length} tools</strong> found`;
+  document.getElementById('toolsGrid').innerHTML = list.map(t => toolCardHTML(t, false, null)).join('');
+}
+
+function toolCardHTML(t, isTopPick, reason) {
+  const idx = tools.indexOf(t);
+  const saved = savedTools.has(t.name);
+  const stars = '★'.repeat(Math.floor(t.rating)) + (t.rating%1>=.5?'½':'');
+  return `
+    <div class="tool-card${isTopPick?' top-pick':''}" onclick="openDetail(${idx})">
+      <div class="tc-top">
+        <div class="tc-logo">${t.logo}</div>
+        <div class="tc-badges">
+          <span class="badge b-${t.pricing}">${t.pricing}</span>
+          ${isTopPick?'<span class="badge badge-pick">★ Top Pick</span>':''}
+        </div>
+      </div>
+      <div class="tc-name">${t.name}</div>
+      <div class="tc-cat">${domainLabel(t.cat)}</div>
+      <div class="tc-desc">${t.desc}</div>
+      ${reason ? `<div class="tc-reason">💡 ${reason}</div>` : ''}
+      <div class="tc-rating">
+        <span class="tc-stars">${stars}</span>
+        <span class="tc-rnum">${t.rating} (${t.reviews.toLocaleString()})</span>
+        <span class="tc-score">${t.score}/100</span>
+      </div>
+      <div class="tc-bottom">
+        <button class="visit-btn" onclick="event.stopPropagation();window.open('${t.link}','_blank')">Visit →</button>
+        <div class="tc-actions">
+          <button class="icon-btn${saved?' saved':''}" onclick="event.stopPropagation();toggleSave('${t.name}')" id="save-${t.name.replace(/\s/g,'_')}" title="Save">♡</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// DETAIL PAGE
+// ═══════════════════════════════════════════
+function openDetail(idx) {
+  const t = tools[idx];
+  if (!t) return;
+  currentDetailTool = t;
+  const stars = '★'.repeat(Math.floor(t.rating)) + (t.rating%1>=.5?'½':'');
+  document.getElementById('detailContent').innerHTML = `
+    <button class="detail-back" onclick="goBack()">← Back to results</button>
+    <div class="detail-header">
+      <div class="detail-logo">${t.logo}</div>
+      <div class="detail-info">
+        <div class="detail-name">${t.name}</div>
+        <div class="detail-cat">${domainLabel(t.cat)}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:12px;color:#10a37f;font-size:14px">${stars} <span style="color:var(--text2);font-size:12px">${t.rating} · ${t.reviews.toLocaleString()} reviews</span></div>
+        <div class="detail-desc">${t.desc}</div>
+        <div class="detail-actions">
+          <a href="${t.link}" target="_blank" rel="noopener"><button class="btn-primary">Visit Website →</button></a>
+          <button class="btn-secondary" onclick="toggleSave('${t.name}')">🔖 Save</button>
+        </div>
+      </div>
+      <div class="detail-score-box">
+        <span class="detail-score-num">${t.score}</span>
+        <span class="detail-score-label">AI Score</span>
+      </div>
+    </div>
+    <div class="section-title">Key Features</div>
+    <div class="features-grid">
+      ${(t.features||[]).map(f=>`<div class="feature-item"><div class="feature-dot"></div>${f}</div>`).join('')}
+    </div>
+    <div class="section-title">Pricing Plans</div>
+    <div class="pricing-cards">
+      ${(t.pricing_plans||[]).map((p,i)=>`
+        <div class="pricing-card${i===0?' highlight':''}">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-price">${p.price}</div>
+          <div class="pc-feats">${p.feats}</div>
+        </div>`).join('')}
+    </div>`;
+  showPage('detail');
+}
+
+// ═══════════════════════════════════════════
+// SAVE / BOOKMARKS
+// ═══════════════════════════════════════════
+function toggleSave(name) {
+  if (savedTools.has(name)) { savedTools.delete(name); showToast('Removed from saved'); }
+  else { savedTools.add(name); showToast('Saved! 🔖'); }
+  localStorage.setItem('saved', JSON.stringify([...savedTools]));
+  updateBookmarkCount();
+  const btn = document.getElementById('save-'+name.replace(/\s/g,'_'));
+  if (btn) btn.classList.toggle('saved', savedTools.has(name));
+  if (document.getElementById('bookmarkPanel').classList.contains('open')) buildBookmarkList();
+}
+
+function updateBookmarkCount() {
+  document.getElementById('bookmarkCount').textContent = savedTools.size;
+}
+
+function toggleBookmarks() {
+  const panel = document.getElementById('bookmarkPanel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) buildBookmarkList();
+}
+
+function buildBookmarkList() {
+  const saved = tools.filter(t => savedTools.has(t.name));
+  const el = document.getElementById('bookmarkList');
+  if (!saved.length) { el.innerHTML = '<div class="bp-empty">No saved tools yet</div>'; return; }
+  el.innerHTML = saved.map(t => `
+    <div class="bp-item">
+      <div class="bp-logo">${t.logo}</div>
+      <div class="bp-info">
+        <div class="bn" onclick="openDetail(${tools.indexOf(t)})">${t.name}</div>
+        <div class="bc">${domainLabel(t.cat)}</div>
+      </div>
+      <button class="bp-rem" onclick="toggleSave('${t.name}')">✕</button>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showPage(page) {
+  currentPage = page;
+  document.getElementById('homePage').style.display = page==='home' ? 'block' : 'none';
+  document.getElementById('resultsPage').style.display = page==='results' ? 'block' : 'none';
+  document.getElementById('toolDetailPage').style.display = page==='detail' ? 'block' : 'none';
+  window.scrollTo(0,0);
+}
+
+function goHome() { showPage('home'); }
+function goBack() { showPage(currentResults.length ? 'results' : 'home'); }
+
+// ═══════════════════════════════════════════
+// THEME
+// ═══════════════════════════════════════════
+function toggleTheme() {
+  const html = document.documentElement, isDark = html.dataset.theme==='dark';
+  html.dataset.theme = isDark ? 'light' : 'dark';
+  document.getElementById('themeBtn').textContent = isDark ? '🌙' : '☀️';
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════
+function domainLabel(id) { return (domains.find(d=>d.id===id)||{label:id}).label; }
+
+// ═══════════════════════════════════════════
+// PROMPT INPUT LISTENER
+// ═══════════════════════════════════════════
+document.getElementById('promptInput').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length + ' / 600';
+  document.getElementById('findBtn').disabled = this.value.trim().length < 3;
+});
+document.getElementById('promptInput').addEventListener('keydown', e => {
+  if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); goFind(); }
+});
+
+// ═══════════════════════════════════════════
+// BUBBLE CANVAS
+// ═══════════════════════════════════════════
+(function(){
+  const cv=document.getElementById('bubbleCanvas'),ctx=cv.getContext('2d');
+  let W=0,H=0,mouse={x:300,y:300,px:300,py:300};
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  window.addEventListener('mousemove',e=>{mouse.px=mouse.x;mouse.py=mouse.y;mouse.x=e.clientX;mouse.y=e.clientY;});
+  // Original colorful palette
+  const PAL=[[255,110,199],[124,111,255],[0,229,255],[170,255,0],[255,159,67]];
+  function mk(){const[r,g,b]=PAL[Math.floor(Math.random()*PAL.length)];const rad=8+Math.random()*36;return{x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:rad,br:rad,or:r,og:g,ob:b,alpha:.04+Math.random()*.08,ph:Math.random()*Math.PI*2,sp:.003+Math.random()*.005,rs:.4+Math.random()*1};}
+  const B=Array.from({length:28},mk);
+  const TR=Array.from({length:14},()=>({x:300,y:300}));
+  function lerp(a,b,t){return a+(b-a)*t;}
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=TR.length-1;i>0;i--){TR[i].x=lerp(TR[i].x,TR[i-1].x,.32);TR[i].y=lerp(TR[i].y,TR[i-1].y,.32);}
+    TR[0].x=lerp(TR[0].x,mouse.x,.5);TR[0].y=lerp(TR[0].y,mouse.y,.5);
+    for(let i=0;i<TR.length;i++){const p=1-i/TR.length;ctx.beginPath();ctx.arc(TR[i].x,TR[i].y,p*4.5,0,Math.PI*2);ctx.fillStyle=`rgba(255,110,199,${p*.15})`;ctx.fill();}
+    B.forEach(b=>{
+      b.ph+=b.sp;b.vy+=Math.sin(b.ph)*.006;b.vx+=Math.cos(b.ph*.8)*.003;b.vx*=.98;b.vy*=.98;
+      const dx=b.x-mouse.x,dy=b.y-mouse.y,dist=Math.sqrt(dx*dx+dy*dy),inf=140+b.r*1.4;
+      if(dist<inf&&dist>.5){const f=b.rs*(1-dist/inf)**2;b.vx+=dx/dist*f;b.vy+=dy/dist*f;b.r=lerp(b.r,b.br*(1+f*.4),.15);}
+      else b.r=lerp(b.r,b.br,.06);
+      b.vx+=(W/2-b.x)*.00006;b.vy+=(H/2-b.y)*.00006;
+      b.x+=b.vx;b.y+=b.vy;
+      if(b.x<-b.r*2)b.x=W+b.r;if(b.x>W+b.r*2)b.x=-b.r;
+      if(b.y<-b.r*2)b.y=H+b.r;if(b.y>H+b.r*2)b.y=-b.r;
+      const pa=b.alpha*(0.6+.4*Math.sin(b.ph*1.3));
+      const gr=ctx.createRadialGradient(b.x,b.y,b.r*.1,b.x,b.y,b.r*1.6);
+      gr.addColorStop(0,`rgba(${b.or},${b.og},${b.ob},${pa})`);
+      gr.addColorStop(.5,`rgba(${b.or},${b.og},${b.ob},${pa*.35})`);
+      gr.addColorStop(1,`rgba(${b.or},${b.og},${b.ob},0)`);
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r*1.6,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();
+      ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.strokeStyle=`rgba(${b.or},${b.og},${b.ob},${pa*1.6})`;ctx.lineWidth=.8;ctx.stroke();
+    });
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+// INIT
+buildHome();
+</script>
+</body>
+</html>
